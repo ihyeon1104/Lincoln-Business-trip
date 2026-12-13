@@ -1,4 +1,4 @@
-name: Shared restaurant API smoke test
+name: Shared restaurant API smoke test v2
 on:
   workflow_dispatch:
   push:
