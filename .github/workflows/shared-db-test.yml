@@ -1,0 +1,37 @@
+name: Shared restaurant API smoke test
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/shared-db-test.yml'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify shared API reads and invalid-token rejection
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs');
+          const crypto=require('node:crypto');
+          const html=fs.readFileSync('index.html','utf8');
+          const endpoint=html.match(/sharedEndpoint='([^']+)'/)[1];
+          const key=JSON.parse(html.match(/sharedApiKey=("[^"]+")/)[1]);
+          const headers={Origin:'https://ihyeon1104.github.io',apikey:key,'Content-Type':'application/json'};
+          (async()=>{
+            const res=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify({action:'list',token:crypto.randomBytes(32).toString('hex')}),signal:AbortSignal.timeout(20000)});
+            const d=await res.json();
+            if(!res.ok||!Array.isArray(d.rows))throw Error('List failed: '+res.status+' '+JSON.stringify(d));
+            if(d.rows.some(r=>'owner_hash' in r))throw Error('Owner hash exposed');
+            console.log('Shared list OK; count='+d.rows.length);
+            const bad=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify({action:'list',token:'invalid'}),signal:AbortSignal.timeout(20000)});
+            if(bad.status!==400)throw Error('Invalid key check failed: '+bad.status);
+            console.log('Invalid device key rejected');
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          NODE
