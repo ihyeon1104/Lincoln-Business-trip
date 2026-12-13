@@ -6,9 +6,8 @@ const categories=['asian','local','chain','bar','cafe'],tagIds=['solo','group','
 Deno.serve(async(req)=>{
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
  if(req.method!=='POST'||req.headers.get('origin')!==origin)return reply({error:'Forbidden'},403);
- const keys=JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS')||'{}');
- const api=req.headers.get('apikey');
- if(!api||(!Object.values(keys).includes(api)&&api!==Deno.env.get('SUPABASE_ANON_KEY')))return reply({error:'Unauthorized'},401);
+ // This endpoint is intentionally public. Publishable keys are not user authentication.
+ // Device capability is checked below; all database writes remain server-side and owner-scoped.
  try{
  const body=await req.text();if(body.length>5000)return reply({error:'Request too large'},413);
  const x=JSON.parse(body);if(!/^[a-f0-9]{64}$/.test(x.token||''))return reply({error:'Invalid device key'},400);
