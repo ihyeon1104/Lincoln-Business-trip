@@ -1,4 +1,4 @@
-name: Audit destination coordinates (shopping expansion)
+name: Audit destination coordinates (cafe expansion)
 on:
   workflow_dispatch:
   push:
